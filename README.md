@@ -59,6 +59,9 @@
 - **4. IdP Session Toke closed.**
 
    ![IdP session](idp-session.png)
+
+   &nbsp;
+   
    ![IdP client session](idp-client-session.png)
 
 
