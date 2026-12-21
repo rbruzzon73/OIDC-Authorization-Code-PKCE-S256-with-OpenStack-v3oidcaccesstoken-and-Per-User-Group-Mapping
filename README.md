@@ -68,7 +68,7 @@
 
 - Notes:
    - Created ~/.pkce_oidc_token.env with 0400 permissions (read-only for owner).
-   - Created ~/.pkce_oidc_token.py with 0500 permissions (read/execute for owner).
+   - Created ~/pkce_oidc_token.py with 0500 permissions (read/execute for owner).
    - Updated ~/.bashrc to invoke "$HOME/.pkce_oidc_token.py".
 
 ### OpenStack Client VM
@@ -680,8 +680,8 @@
    ```
 
 - **4. Write the Federation Attribute Mapping Rules.**
-   - Writes /tmp/pkce-per-user-mapping.json so {0} captures OIDC-preferred_username into direct_maps while a second OIDC-preferred_username condition with any_one_of routes pkce1 to pkce1-group and pkce2 to pkce2-group.
-
+   - Writes `/tmp/pkce-per-user-mapping.json` so `{0}` captures `OIDC-preferred_username` for the federated user name while `OIDC-groups` with `any_one_of` routes `openstack-admins` to `oidc-admin-group`, `pkce1-group` to `pkce1-group`, and `pkce2-group` to `pkce2-group` in the `Default` domain.
+   
       ```bash
       cat <<'EOF' > /tmp/pkce-per-user-mapping.json
       [
