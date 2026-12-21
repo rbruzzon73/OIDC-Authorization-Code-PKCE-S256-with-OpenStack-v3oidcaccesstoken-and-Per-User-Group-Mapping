@@ -1,7 +1,7 @@
 # OIDC Authorization Code + PKCE (S256) with OpenStack v3oidcaccesstoken and Per-User Group Mapping.
 
 - **Lab Integration Result based on the following integration constraints:**
-  - **No reverse federation in RHOSO 18:** Not supported in RHOSO 18 (with an RFE targeted today for RHOSO 19).
+  - **No reverse federation supported by OpenStack**.
   - **Quarterly client-secret rotation too complex:** Rotating a shared `os_client_secret` on customer side every three months introduces excessive operational complexity and drift risk.
   - **No OpenShift API access from customer VMs:** Automated `os_client_secret` reconciliation on OpenStack client VMs is not feasible.
 
