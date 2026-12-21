@@ -73,7 +73,58 @@
    - Created ~/.pkce_oidc_token.py with 0500 permissions (read/execute for owner).
    - Updated ~/.bashrc.
 
-### OpenStack Client VM 
+### OpenStack Client VM
+
+- **1. Package and Certificates installed in the OpenStack Client.**
+
+   - OpenStack client package:
+
+      - Enable Required RHEL 9 and RHOSO 18 Tools Repositories
+         ```bash
+         sudo subscription-manager repos \
+          --enable=rhel-9-for-x86_64-baseos-rpms \
+          --enable=rhel-9-for-x86_64-appstream-rpms \
+          --enable=rhoso-tools-18-for-rhel-9-x86_64-rpms
+         ```
+
+      - Install OpenStack Client
+         ```bash
+         sudo dnf install -y python3-openstackclient
+         ```
+         
+   - CA to be imported into the OpenStack Client VM 
+
+      - Extract RHOSO CA ('OSP_CACERT') and Keycloak IdP CA ('IDP_CACERT')
+
+         - Extract RHOSO root public CA (OSP_CACERT) from the OCP cluster and transfer it to the OpenStack Client
+            ```bash
+            oc get secret rootca-public -n openstack \
+              -o jsonpath='{.data.ca\.crt}' | base64 -d > rhoso-ca.pem
+            ```
+
+         - Extract Keycloak IdP CA from external Keycloak server (IDP_CACERT)
+            ```bash
+            openssl s_client -showcerts \
+              -servername idp.rbruzzon.com \
+              -connect idp.rbruzzon.com:8443 </dev/null 2>/dev/null \
+              | awk '/BEGIN CERTIFICATE/,/END CERTIFICATE/{ if(/BEGIN CERTIFICATE/){a++}; out="/tmp/kc-cert-"a".pem"; print >out }'
+
+            for f in /tmp/kc-cert-*.pem; do
+              echo "=== $f ==="
+              openssl x509 -in "$f" -noout -subject -issuer
+            done
+
+            cp /tmp/kc-cert-2.pem idp-ca.pem
+            rm -f /tmp/kc-cert-*.pem
+            ```
+           
+         - Install Both CAs in System Trust Store and Verify TLS Handshakes     
+            ```bash
+            cat rhoso-ca.pem > /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
+            cat idp-ca.pem >> /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
+            sudo chmod 0644 /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
+            sudo update-ca-trust extract
+            ```
 
 - **1. Customization for v3oidcaccesstoken to be added to the user's .bashrc.**
 
