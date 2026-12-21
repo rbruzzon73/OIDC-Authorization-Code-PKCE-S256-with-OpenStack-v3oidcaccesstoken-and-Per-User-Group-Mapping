@@ -64,7 +64,7 @@
    ![Keycloak client session view for openstack-cli](idp-client-session.png)
 
 
-## OpenStack Client VM Configuration implemented to support the PKCE (S256) integration.
+## Test Environment implemented to support the PKCE (S256) integration.
 
 - Notes:
    - Created ~/.pkce_oidc_token.env with 0400 permissions (read-only for owner).
