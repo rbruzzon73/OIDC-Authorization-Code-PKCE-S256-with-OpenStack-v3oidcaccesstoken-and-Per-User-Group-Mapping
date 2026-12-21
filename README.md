@@ -612,6 +612,7 @@
 
       openstack group create --domain Default pkce1-group
       openstack group create --domain Default pkce2-group
+      openstack group create --domain Default oidc-admin-group
       ```
 
 - **2. Assign Project Roles to Each Group.**
@@ -625,8 +626,17 @@
       openstack role assignment list --group pkce2-group --group-domain Default --names
       ```
 
+- **3. Bind admin to oidc-admin-group.**
+   - Grant admin to oidc-admin-group@Default on the target projects and domain.
 
-- **3. Write the Federation Attribute Mapping Rules.**
+   ```bash
+   openstack role add --group oidc-admin-group --group-domain Default --project test-pkce-1 admin
+   openstack role add --group oidc-admin-group --group-domain Default --project test-pkce-2 admin
+   openstack role add --group oidc-admin-group --group-domain Default --project admin admin
+   openstack role add --group oidc-admin-group --group-domain Default --domain Default admin
+   ```
+
+- **4. Write the Federation Attribute Mapping Rules.**
    - Writes /tmp/pkce-per-user-mapping.json so {0} captures OIDC-preferred_username into direct_maps while a second OIDC-preferred_username condition with any_one_of routes pkce1 to pkce1-group and pkce2 to pkce2-group.
 
        ```bash
@@ -688,7 +698,7 @@
       EOF
       ```
 
-- **4. Register the Mapping, Identity Provider, and Federation Protocol.**
+- **5. Register the Mapping, Identity Provider, and Federation Protocol.**
    - Creates pkce-per-user-mapping from /tmp/pkce-per-user-mapping.json (or updates it if it already exists), registers the kcPKCE identity provider for the openstack-pkce realm, and links the openid protocol to the mapping.
 
       ```bash
