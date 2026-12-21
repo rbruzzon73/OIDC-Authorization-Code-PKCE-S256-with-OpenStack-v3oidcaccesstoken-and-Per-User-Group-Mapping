@@ -114,14 +114,16 @@
               openssl x509 -in "$f" -noout -subject -issuer
             done
 
+            # Verify the issuer/CA flag (Basic Constraints: CA:TRUE) before copying, and include the full chain if needed.
+            
             cp /tmp/kc-cert-2.pem idp-ca.pem
             rm -f /tmp/kc-cert-*.pem
             ```
            
          - Install Both CAs in System Trust Store and Verify TLS Handshakes     
             ```bash
-            cat rhoso-ca.pem > /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
-            cat idp-ca.pem >> /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
+            sudo cat rhoso-ca.pem > /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
+            sudo cat idp-ca.pem >> /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
             sudo chmod 0644 /etc/pki/ca-trust/source/anchors/rhoso-idp-ca.pem
             sudo update-ca-trust extract
             ```
@@ -701,59 +703,43 @@
 - **4. Write the Federation Attribute Mapping Rules.**
    - Writes /tmp/pkce-per-user-mapping.json so {0} captures OIDC-preferred_username into direct_maps while a second OIDC-preferred_username condition with any_one_of routes pkce1 to pkce1-group and pkce2 to pkce2-group.
 
-       ```bash
+      ```bash
       cat <<'EOF' > /tmp/pkce-per-user-mapping.json
       [
         {
           "local": [
             {
-              "user": {
-                "name": "{0}"
-              },
-              "group": {
-                "name": "pkce1-group",
-                "domain": {
-                  "name": "Default"
-                }
-              }
+              "user": { "name": "{0}" },
+              "group": { "name": "oidc-admin-group", "domain": { "name": "Default" } }
             }
           ],
           "remote": [
-            {
-              "type": "OIDC-preferred_username"
-            },
-            {
-              "type": "OIDC-preferred_username",
-              "any_one_of": [
-                "pkce1"
-              ]
-            }
+            { "type": "OIDC-preferred_username" },
+            { "type": "OIDC-groups", "any_one_of": ["openstack-admins"] }
           ]
         },
         {
           "local": [
             {
-              "user": {
-                "name": "{0}"
-              },
-              "group": {
-                "name": "pkce2-group",
-                "domain": {
-                  "name": "Default"
-                }
-              }
+              "user": { "name": "{0}" },
+              "group": { "name": "pkce1-group", "domain": { "name": "Default" } }
             }
           ],
           "remote": [
+            { "type": "OIDC-preferred_username" },
+            { "type": "OIDC-groups", "any_one_of": ["pkce1-group"] }
+          ]
+        },
+        {
+          "local": [
             {
-              "type": "OIDC-preferred_username"
-            },
-            {
-              "type": "OIDC-preferred_username",
-              "any_one_of": [
-                "pkce2"
-              ]
+              "user": { "name": "{0}" },
+              "group": { "name": "pkce2-group", "domain": { "name": "Default" } }
             }
+          ],
+          "remote": [
+            { "type": "OIDC-preferred_username" },
+            { "type": "OIDC-groups", "any_one_of": ["pkce2-group"] }
           ]
         }
       ]
