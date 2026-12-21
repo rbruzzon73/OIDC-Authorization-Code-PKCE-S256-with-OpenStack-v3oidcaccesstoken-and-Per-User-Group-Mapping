@@ -1,4 +1,4 @@
-# OIDC Authorization Code + PKCE (S256) with OpenStack v3oidcaccesstoken and Per-User Group Mapping
+# OIDC Authorization Code + PKCE (S256) with OpenStack v3oidcaccesstoken and Per-User Group Mapping.
 
 - **Lab Integration Result based on the following integration constraints:**
   - **No reverse federation in RHOSO 18:** Not supported in RHOSO 18 (with an RFE targeted today for RHOSO 19).
@@ -23,16 +23,34 @@
 
 - **1.** Command invoked via openstack-client and Use Authentication enforced via URL.
    ```bash
-   [root@openstack-client ~]# openstack --os-project-name test-pkce-1 --os-project-domain-name Default token issue -c project_id -c user_id -c expire
+   [rbruzzon@rbruzzon-platinum ~]$ openstack --os-project-name admin --os-project-domain-name Default flavor create test-pkce-1 --vcpus 2 --ram 4096 --disk 20
    Open this URL in your browser:
-   https://idp.rbruzzon.com:8443/realms/openstack-pkce/protocol/openid-connect/auth?client_id=openstack-cli&response_type=code&scope=openid+profile+email&redirect_uri=http%3A%2F%2F127.0.0.1%3A8080%2Fcallback&state=e2Mte4PvElq2hReGKvEbXFLG9xBrMC3i&code_challenge=LyOfl1mdBhftoKsZc-GzpIVi8Bsx-GTQiCFTCNh_KRc&code_challenge_method=S256&prompt=login&max_age=0 
+   https://idp.rbruzzon.com:8443/realms/openstack-pkce/protocol/openid-connect/auth?client_id=openstack-cli&response_type=code&scope=openid+profile+email&redirect_uri=http%3A%2F%2F127.0.0.1%3A8080%2Fcallback&state=OGTjYJ3RBA6nHTnf7JZQ96BUdEhyDltk&code_challenge=IfkBTLUFzqCskR4HVEe2M7br9gJeoAh_8hJO0LihdWk&code_challenge_method=S256&prompt=login&max_age=0
+   Keycloak session logout requested.
    ```
 
 - 2. User Authentication Completed.
 
 
 - 3. OpenStack command output returned to the user.
-
+   ```bash
+   +----------------------------+--------------------------------------+
+   | Field                      | Value                                |
+   +----------------------------+--------------------------------------+
+   | OS-FLV-DISABLED:disabled   | False                                |
+   | OS-FLV-EXT-DATA:ephemeral  | 0                                    |
+   | description                | None                                 |
+   | disk                       | 20                                   |
+   | id                         | 98952ee9-c551-453a-907e-06569a530ce7 |
+   | name                       | test-pkce-1                          |
+   | os-flavor-access:is_public | True                                 |
+   | properties                 |                                      |
+   | ram                        | 4096                                 |
+   | rxtx_factor                | 1.0                                  |
+   | swap                       |                                      |
+   | vcpus                      | 2                                    |
+   +----------------------------+--------------------------------------+
+   ```
 
 - 4. IdP Session Toke closed.
 
@@ -46,7 +64,7 @@
 
 ### OpenStack Client VM 
 
-- **1. Customization for v3oidcaccesstoken to be added to the user's .bashrc**
+- **1. Customization for v3oidcaccesstoken to be added to the user's .bashrc.**
 
    ```bash
    openstack() {
@@ -66,7 +84,7 @@
    }
    ```
 
-- **2. Example of .pkce_oidc_token.env file to be created in the user home directory**
+- **2. Example of .pkce_oidc_token.env file to be created in the user home directory.**
 
    ```bash
    OS_AUTH_TYPE=v3oidcaccesstoken
@@ -87,7 +105,7 @@
    PKCE_INSECURE=false
    ```
 
-- **3. Example of PKCE helper script (pkce_oidc_token.py) used for the Keycloak access token management**
+- **3. Example of PKCE helper script (pkce_oidc_token.py) used for the Keycloak access token management.**
 
    ```bash
    #!/usr/bin/env python3
@@ -499,189 +517,189 @@
  
 ### Simple configuration related to the openstack-pkce realm (Keycloak)
 
-- **1. Realm Summary, Session Timeouts, and Flows**
+- **1. Realm Summary, Session Timeouts, and Flows.**
 
    ```bash
-[root@idp kc-export]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); print(json.dumps({k: d.get(k) for k in ["realm", "enabled", "sslRequired", "ssoSessionIdleTimeout", "ssoSessionMaxLifespan", "browserFlow", "clientAuthenticationFlow", "directGrantFlow", "loginTheme"]}, indent=2))'
-{
-  "realm": "openstack-pkce",
-  "enabled": true,
-  "sslRequired": "external",
-  "ssoSessionIdleTimeout": 1800,
-  "ssoSessionMaxLifespan": 36000,
-  "browserFlow": "browser",
-  "clientAuthenticationFlow": "clients",
-  "directGrantFlow": "direct grant",
-  "loginTheme": null
-}
+   [root@idp kc-export]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); print(json.dumps({k: d.get(k) for k in ["realm", "enabled", "sslRequired", "ssoSessionIdleTimeout", "ssoSessionMaxLifespan", "browserFlow", "clientAuthenticationFlow", "directGrantFlow", "loginTheme"]}, indent=2))'
+   {
+     "realm": "openstack-pkce",
+     "enabled": true,
+     "sslRequired": "external",
+     "ssoSessionIdleTimeout": 1800,
+     "ssoSessionMaxLifespan": 36000,
+     "browserFlow": "browser",
+     "clientAuthenticationFlow": "clients",
+     "directGrantFlow": "direct grant",
+     "loginTheme": null
+   }
    ```
 
-- **2. openstack-cli Client Configuration**
+- **2. openstack-cli Client Configuration.**
 
    ```bash
-[root@idp ~]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); cs = [c for c in d.get("clients", []) if c.get("clientId") == "openstack-cli"]; print(json.dumps([{k: c.get(k) for k in ["clientId", "enabled", "publicClient", "standardFlowEnabled", "directAccessGrantsEnabled", "secret", "redirectUris", "webOrigins", "attributes", "authenticationFlowBindingOverrides"]} | {"protocolMappers": [m.get("name") for m in c.get("protocolMappers", [])]} for c in cs], indent=2))'
-[
-  {
-    "clientId": "openstack-cli",
-    "enabled": true,
-    "publicClient": true,
-    "standardFlowEnabled": true,
-    "directAccessGrantsEnabled": false,
-    "secret": null,
-    "redirectUris": [
-      "http://127.0.0.1:8080/callback"
-    ],
-    "webOrigins": [
-      "http://127.0.0.1:8080"
-    ],
-    "attributes": {
-      "client.introspection.response.allow.jwt.claim.enabled": "false",
-      "oauth2.device.authorization.grant.enabled": "false",
-      "backchannel.logout.revoke.offline.tokens": "false",
-      "use.refresh.tokens": "true",
-      "oidc.ciba.grant.enabled": "false",
-      "client.use.lightweight.access.token.enabled": "false",
-      "backchannel.logout.session.required": "true",
-      "client_credentials.use_refresh_token": "false",
-      "tls.client.certificate.bound.access.tokens": "false",
-      "require.pushed.authorization.requests": "false",
-      "acr.loa.map": "{}",
-      "display.on.consent.screen": "false",
-      "pkce.code.challenge.method": "S256",
-      "token.response.type.bearer.lower-case": "false"
-    },
-    "authenticationFlowBindingOverrides": {},
-    "protocolMappers": []
-  }
-]
+   [root@idp ~]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); cs = [c for c in d.get("clients", []) if c.get("clientId") == "openstack-cli"]; print(json.dumps([{k: c.get(k) for k in ["clientId", "enabled", "publicClient", "standardFlowEnabled", "directAccessGrantsEnabled", "secret", "redirectUris", "webOrigins", "attributes", "authenticationFlowBindingOverrides"]} | {"protocolMappers": [m.get("name") for m in c.get("protocolMappers", [])]} for c in cs], indent=2))'
+   [
+     {
+       "clientId": "openstack-cli",
+       "enabled": true,
+       "publicClient": true,
+       "standardFlowEnabled": true,
+       "directAccessGrantsEnabled": false,
+       "secret": null,
+       "redirectUris": [
+         "http://127.0.0.1:8080/callback"
+       ],
+       "webOrigins": [
+         "http://127.0.0.1:8080"
+       ],
+       "attributes": {
+         "client.introspection.response.allow.jwt.claim.enabled": "false",
+         "oauth2.device.authorization.grant.enabled": "false",
+         "backchannel.logout.revoke.offline.tokens": "false",
+         "use.refresh.tokens": "true",
+         "oidc.ciba.grant.enabled": "false",
+         "client.use.lightweight.access.token.enabled": "false",
+         "backchannel.logout.session.required": "true",
+         "client_credentials.use_refresh_token": "false",
+         "tls.client.certificate.bound.access.tokens": "false",
+         "require.pushed.authorization.requests": "false",
+         "acr.loa.map": "{}",
+         "display.on.consent.screen": "false",
+         "pkce.code.challenge.method": "S256",
+         "token.response.type.bearer.lower-case": "false"
+       },
+       "authenticationFlowBindingOverrides": {},
+       "protocolMappers": []
+     }
+   ]
    ```
  
-- **3. Groups and pkce Users**
+- **3. Groups and pkce Users.**
 
    ```bash
-[root@idp ~]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); print("GROUPS:", [g.get("name") for g in d.get("groups", [])]); print("USERS:", json.dumps([{k: u.get(k) for k in ["username", "enabled", "email", "groups", "realmRoles"]} for u in d.get("users", []) if u.get("username", "").startswith("pkce")], indent=2))'
-GROUPS: []
-USERS: [
-  {
-    "username": "pkce1",
-    "enabled": true,
-    "email": "pkce1@test.com",
-    "groups": [],
-    "realmRoles": [
-      "default-roles-openstack-pkce"
-    ]
-  },
-  {
-    "username": "pkce2",
-    "enabled": true,
-    "email": null,
-    "groups": [],
-    "realmRoles": [
-      "default-roles-openstack-pkce"
-    ]
-  }
-]
+   [root@idp ~]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); print("GROUPS:", [g.get("name") for g in d.get("groups", [])]); print("USERS:", json.dumps([{k: u.get(k) for k in ["username", "enabled", "email", "groups", "realmRoles"]} for u in d.get("users", []) if u.get("username", "").startswith("pkce")], indent=2))'
+   GROUPS: []
+   USERS: [
+     {
+       "username": "pkce1",
+       "enabled": true,
+       "email": "pkce1@test.com",
+       "groups": [],
+       "realmRoles": [
+         "default-roles-openstack-pkce"
+       ]
+     },
+     {
+       "username": "pkce2",
+       "enabled": true,
+       "email": null,
+       "groups": [],
+       "realmRoles": [
+         "default-roles-openstack-pkce"
+       ]
+     }
+   ]
    ```
 
-### Configuration steps applied to RHOSO
+### Configuration steps applied to RHOSO.
 
-- **1. Create Projects and Groups in the Default Domain**
+- **1. Create Projects and Groups in the Default Domain.**
    - Creates two isolated projects (test-pkce-1 and test-pkce-2) and two corresponding groups (pkce1-group and pkce2-group) so permissions can be managed per project.
 
       ```bash
-openstack project create --domain Default test-pkce-1
-openstack project create --domain Default test-pkce-2
+      openstack project create --domain Default test-pkce-1
+      openstack project create --domain Default test-pkce-2
 
-openstack group create --domain Default pkce1-group
-openstack group create --domain Default pkce2-group
+      openstack group create --domain Default pkce1-group
+      openstack group create --domain Default pkce2-group
       ```
 
-- **2. Assign Project Roles to Each Group**
+- **2. Assign Project Roles to Each Group.**
    - Grants the member role on test-pkce-1 to pkce1-group and on test-pkce-2 to pkce2-group, then lists the resulting role assignments to confirm isolation.
 
-       ```bash
-openstack role add --group pkce1-group --group-domain Default --project test-pkce-1 member
-openstack role add --group pkce2-group --group-domain Default --project test-pkce-2 member
+      ```bash
+      openstack role add --group pkce1-group --group-domain Default --project test-pkce-1 member
+      openstack role add --group pkce2-group --group-domain Default --project test-pkce-2 member
 
-openstack role assignment list --group pkce1-group --group-domain Default --names
-openstack role assignment list --group pkce2-group --group-domain Default --names
-       ```
+      openstack role assignment list --group pkce1-group --group-domain Default --names
+      openstack role assignment list --group pkce2-group --group-domain Default --names
+      ```
 
 
 - **3. Write the Federation Attribute Mapping Rules.**
    - Writes /tmp/pkce-per-user-mapping.json so {0} captures OIDC-preferred_username into direct_maps while a second OIDC-preferred_username condition with any_one_of routes pkce1 to pkce1-group and pkce2 to pkce2-group.
 
        ```bash
-cat <<'EOF' > /tmp/pkce-per-user-mapping.json
-[
-  {
-    "local": [
-      {
-        "user": {
-          "name": "{0}"
+      cat <<'EOF' > /tmp/pkce-per-user-mapping.json
+      [
+        {
+          "local": [
+            {
+              "user": {
+                "name": "{0}"
+              },
+              "group": {
+                "name": "pkce1-group",
+                "domain": {
+                  "name": "Default"
+                }
+              }
+            }
+          ],
+          "remote": [
+            {
+              "type": "OIDC-preferred_username"
+            },
+            {
+              "type": "OIDC-preferred_username",
+              "any_one_of": [
+                "pkce1"
+              ]
+            }
+          ]
         },
-        "group": {
-          "name": "pkce1-group",
-          "domain": {
-            "name": "Default"
-          }
+        {
+          "local": [
+            {
+              "user": {
+                "name": "{0}"
+              },
+              "group": {
+                "name": "pkce2-group",
+                "domain": {
+                  "name": "Default"
+                }
+              }
+            }
+          ],
+          "remote": [
+            {
+              "type": "OIDC-preferred_username"
+            },
+            {
+              "type": "OIDC-preferred_username",
+              "any_one_of": [
+                "pkce2"
+              ]
+            }
+          ]
         }
-      }
-    ],
-    "remote": [
-      {
-        "type": "OIDC-preferred_username"
-      },
-      {
-        "type": "OIDC-preferred_username",
-        "any_one_of": [
-          "pkce1"
-        ]
-      }
-    ]
-  },
-  {
-    "local": [
-      {
-        "user": {
-          "name": "{0}"
-        },
-        "group": {
-          "name": "pkce2-group",
-          "domain": {
-            "name": "Default"
-          }
-        }
-      }
-    ],
-    "remote": [
-      {
-        "type": "OIDC-preferred_username"
-      },
-      {
-        "type": "OIDC-preferred_username",
-        "any_one_of": [
-          "pkce2"
-        ]
-      }
-    ]
-  }
-]
-EOF
+      ]
+      EOF
       ```
 
 - **4. Register the Mapping, Identity Provider, and Federation Protocol.**
    - Creates pkce-per-user-mapping from /tmp/pkce-per-user-mapping.json (or updates it if it already exists), registers the kcPKCE identity provider for the openstack-pkce realm, and links the openid protocol to the mapping.
 
       ```bash
-openstack mapping create pkce-per-user-mapping --rules /tmp/pkce-per-user-mapping.json
+      openstack mapping create pkce-per-user-mapping --rules /tmp/pkce-per-user-mapping.json
 
-openstack identity provider create kcPKCE \
-  --remote-id "https://idp.rbruzzon.com:8443/realms/openstack-pkce" \
-  --enable
+      openstack identity provider create kcPKCE \
+        --remote-id "https://idp.rbruzzon.com:8443/realms/openstack-pkce" \
+        --enable
 
-openstack federation protocol create openid \
-  --identity-provider kcPKCE \
-  --mapping pkce-per-user-mapping  
+      openstack federation protocol create openid \
+        --identity-provider kcPKCE \
+        --mapping pkce-per-user-mapping  
       ```
 
