@@ -56,7 +56,7 @@
    +----------------------------+--------------------------------------+
    ```
 
-- **4. IdP Session Toke closed.**
+- **4. IdP Session closed.**
 
    ![IdP session](idp-session.png)
 
