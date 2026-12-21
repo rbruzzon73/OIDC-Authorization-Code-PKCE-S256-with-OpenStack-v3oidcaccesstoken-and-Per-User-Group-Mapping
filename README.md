@@ -21,67 +21,71 @@
 
 # Simple integration Test 
 
-- **1. Command invoked via openstack-client and Use Authentication enforced via URL.
+- **1.** Command invoked via openstack-client and Use Authentication enforced via URL.
    ```bash
    [root@openstack-client ~]# openstack --os-project-name test-pkce-1 --os-project-domain-name Default token issue -c project_id -c user_id -c expire
    Open this URL in your browser:
    https://idp.rbruzzon.com:8443/realms/openstack-pkce/protocol/openid-connect/auth?client_id=openstack-cli&response_type=code&scope=openid+profile+email&redirect_uri=http%3A%2F%2F127.0.0.1%3A8080%2Fcallback&state=e2Mte4PvElq2hReGKvEbXFLG9xBrMC3i&code_challenge=LyOfl1mdBhftoKsZc-GzpIVi8Bsx-GTQiCFTCNh_KRc&code_challenge_method=S256&prompt=login&max_age=0 
    ```
 
-- **2. User Authentication Completed.
+- 2. User Authentication Completed.
 
 
-- **3. OpenStack command output returned to the user.
+- 3. OpenStack command output returned to the user.
 
 
-- **4. IdP Session Toke closed.
+- 4. IdP Session Toke closed.
 
 
 # Configuration implemented to support this Proof Of Concept  
 
+
+
+
 ## OpenStack Client VM 
 
-- **1. .bashrc environment customized for v3oidcaccesstoken
+- **1. Customization for v3oidcaccesstoken to be added to the .bashrc**
 
    ```bash
-   # .bashrc
-
-   # Source global definitions
-   if [ -f /etc/bashrc ]; then
-   . /etc/bashrc
-   fi
-
-   # User specific environment
-   if ! [[ "$PATH" =~ "$HOME/.local/bin:$HOME/bin:" ]]
-   then
-       PATH="$HOME/.local/bin:$HOME/bin:$PATH"
-   fi
-   export PATH
-
-   # Uncomment the following line if you don't like systemctl's auto-paging feature:
-   # export SYSTEMD_PAGER=
-
-   # User specific aliases and functions
- 
-   alias rm='rm -i'
-   alias cp='cp -i'
-   alias mv='mv -i'
-
-   export OS_AUTH_TYPE=v3oidcaccesstoken
-   export OS_AUTH_URL=https://keystone-public-openstack.apps.ocp4-hub.test.com/v3
-   export OS_IDENTITY_API_VERSION=3
-   export OS_IDENTITY_PROVIDER=kcPKCE
-   export OS_PROTOCOL=openid
-
    openstack() {
+     local env_file="$HOME/.pkce_oidc_token.env"
      local new_token
+   
      new_token="$(python3 /root/pkce_oidc_token.py --no-browser --insecure)" || return 1
-     export OS_ACCESS_TOKEN="$new_token"
-     command openstack "$@"
+   
+     if [ -f "$env_file" ]; then
+       set -a
+       # shellcheck disable=SC1090
+       source "$env_file"
+       set +a
+     fi
+
+     OS_ACCESS_TOKEN="$new_token" command openstack "$@"
    }
    ```
 
-- **1. Example of PKCE helper script (pkce_oidc_token.py) used to receive and refresh the Keycloak access token for OpenStack CLI client
+- **1. Example of .pkce_oidc_token.env file **
+
+   ```bash
+   OS_AUTH_TYPE=v3oidcaccesstoken
+   OS_AUTH_URL=https://keystone-public-openstack.apps.ocp4-hub.test.com/v3
+   OS_IDENTITY_API_VERSION=3
+   OS_IDENTITY_PROVIDER=kcPKCE
+   OS_PROTOCOL=openid
+   PKCE_OIDC_BASE=https://idp.rbruzzon.com:8443/realms/openstack-pkce/protocol/openid-connect
+   PKCE_CLIENT_ID=openstack-cli
+   PKCE_REDIRECT_URI=http://127.0.0.1:8080/callback
+   PKCE_SCOPE="openid profile email"
+   PKCE_PROMPT=login
+   PKCE_MAX_AGE=0
+   PKCE_TOKEN_TTL=300
+   PKCE_STRICT_TTL=false
+   PKCE_TIMEOUT=180
+   PKCE_LOGOUT_ON_DEFAULT=true
+   PKCE_INSECURE=false
+   ```
+
+- **2. Example of PKCE helper script (pkce_oidc_token.py) used for the Keycloak access token management**
 
    ```bash
    #!/usr/bin/env python3
