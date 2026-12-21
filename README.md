@@ -1,4 +1,4 @@
-#OIDC Authorization Code + PKCE (S256) with OpenStack v3oidcaccesstoken and Per-User Group Mapping
+# OIDC Authorization Code + PKCE (S256) with OpenStack v3oidcaccesstoken and Per-User Group Mapping
 
 - **Lab Integration Result based on the following integration constraints:**
   - **No reverse federation in RHOSO 18:** Not supported in RHOSO 18 (with an RFE targeted today for RHOSO 19).
@@ -19,7 +19,7 @@
 
 - **Summary:** Without RHOSO 18 reverse federation or practical `os_client_secret` rotation on customer VMs, PKCE (`S256`) + `v3oidcaccesstoken` + per-user mapping + best-effort revocation/logout and TTL validation is the only viable approach.
 
-# Simple integration Test 
+## Simple integration Test 
 
 - **1.** Command invoked via openstack-client and Use Authentication enforced via URL.
    ```bash
@@ -37,12 +37,12 @@
 - 4. IdP Session Toke closed.
 
 
-# Configuration implemented to support this Proof Of Concept  
+## Configuration implemented to support this Proof Of Concept  
 
 
 
 
-## OpenStack Client VM 
+### OpenStack Client VM 
 
 - **1. Customization for v3oidcaccesstoken to be added to the .bashrc**
 
@@ -64,7 +64,7 @@
    }
    ```
 
-- **1. Example of .pkce_oidc_token.env file **
+- **2. Example of .pkce_oidc_token.env file**
 
    ```bash
    OS_AUTH_TYPE=v3oidcaccesstoken
@@ -85,7 +85,7 @@
    PKCE_INSECURE=false
    ```
 
-- **2. Example of PKCE helper script (pkce_oidc_token.py) used for the Keycloak access token management**
+- **3. Example of PKCE helper script (pkce_oidc_token.py) used for the Keycloak access token management**
 
    ```bash
    #!/usr/bin/env python3
