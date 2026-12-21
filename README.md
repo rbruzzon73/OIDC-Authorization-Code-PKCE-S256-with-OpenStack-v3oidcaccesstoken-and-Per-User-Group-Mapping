@@ -10,7 +10,7 @@
 - **Two-Part Mitigation Pattern:**
   - **1. Browser-based PKCE login without client secret:** `pkce_oidc_token.py` runs OAuth2/OIDC Authorization Code with PKCE (`S256`) against Keycloak realm `openstack-pkce` (`prompt=login`, `max_age=0`) to retrieve an access token.
   - **2. Token validation, mapping, and isolation:** OpenStack CLI uses `v3oidcaccesstoken` against Keystone; Apache (`mod_auth_openidc` in `oauth20` mode) validates the token with Keycloak and passes `OIDC-preferred_username`.
-  - **3. Keystone mapping (`pkce-per-user-mapping`):** Maps users to isolated groups (`pkce1-group` or `pkce2-group`) and projects (`test-pkce-1` or `test-pkce-2`), optionally wrapped in a shell command requiring fresh login per invocation.
+  - **3. Keystone mapping (`pkce-per-user-mapping`):** Maps `OIDC-groups` claims to Keystone groups in the `Default` domain (`openstack-admins` to `oidc-admin-group`, `pkce1-group` to `pkce1-group`, `pkce2-group` to `pkce2-group`) using `OIDC-preferred_username` for `{0}`, while project/domain isolation (`test-pkce-1`, `test-pkce-2`, `admin`, and `Default`) is enforced by Keystone group role assignments.
 
 - **Token Termination and Session Lifecycle Management:**
   - **Client-side IdP revocation & logout (`pkce_oidc_token.py`):** When `prompt=login` and `max_age=0` are active with logout enabled, performs best-effort `POST <oidc_base>/revoke` (`refresh_token`) and `GET <oidc_base>/logout` (`client_id`, `id_token_hint`), warning to `stderr` without blocking `stdout` token output; does not clear desktop browser cookies.
