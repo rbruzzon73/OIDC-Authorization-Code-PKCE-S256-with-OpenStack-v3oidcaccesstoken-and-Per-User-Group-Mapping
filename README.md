@@ -56,14 +56,12 @@
    +----------------------------+--------------------------------------+
    ```
 
-- **4. IdP Session closed.**
+- **4. Server-Side Keycloak Logout and Session State Verification.**
+   - In this flow, token revocation and server-side session termination are requested so subsequent CLI runs require fresh login (prompt=login, max_age=0), though existing desktop browser SSO cookies may still persist until an explicit browser RP-initiated logout occurs or Keycloak's SSO idle/max session timeouts expire.
 
-   ![IdP session](idp-session.png)
+   ![Keycloak realm/user session view after logout](idp-session.png)
 
-   &nbsp;
-   
-   ![IdP client session](idp-client-session.png)
-
+   ![Keycloak client session view for openstack-cli](idp-client-session.png)
 
 
 ## OpenStack Client VM Configuration implemented to support the PKCE (S256) integration.
@@ -638,32 +636,13 @@
    ]
    ```
  
-- **3. Groups and pkce Users.**
+- **3. Groups and Users mapping in IdP**
 
-   ```bash
-   [root@idp ~]# python3 -c 'import json; d = json.load(open("/tmp/kc-export/openstack-pkce-realm.json")); print("GROUPS:", [g.get("name") for g in d.get("groups", [])]); print("USERS:", json.dumps([{k: u.get(k) for k in ["username", "enabled", "email", "groups", "realmRoles"]} for u in d.get("users", []) if u.get("username", "").startswith("pkce")], indent=2))'
-   GROUPS: []
-   USERS: [
-     {
-       "username": "pkce1",
-       "enabled": true,
-       "email": "pkce1@test.com",
-       "groups": [],
-       "realmRoles": [
-         "default-roles-openstack-pkce"
-       ]
-     },
-     {
-       "username": "pkce2",
-       "enabled": true,
-       "email": null,
-       "groups": [],
-       "realmRoles": [
-         "default-roles-openstack-pkce"
-       ]
-     }
-   ]
-   ```
+   | User | Keycloak Group (Live / UI) | Keystone Group (`Default`) | Keystone Roles |
+   | :--- | :--- | :--- | :--- |
+   | `oidc-admin` | `openstack-admins` (confirmed in Admin Console) | `oidc-admin-group` (via `pkce-per-user-mapping`) | `admin` on `test-pkce-1`, `test-pkce-2`, `admin`, and `Default` |
+   | `pkce1` | Expected `pkce1-group` (unconfirmed in screenshots) | `pkce1-group` (via `pkce-per-user-mapping`) | `member` on `test-pkce-1` |
+   | `pkce2` | Expected `pkce2-group` (unconfirmed in screenshots) | `pkce2-group` (via `pkce-per-user-mapping`) | `member` on `test-pkce-2` |
 
 ### Configuration steps applied to RHOSO.
 
@@ -760,4 +739,5 @@
         --identity-provider kcPKCE \
         --mapping pkce-per-user-mapping  
       ```
+
 
