@@ -29,7 +29,11 @@
    Keycloak session logout requested.
    ```
 
+   ![User authentication via URL](idp-login.png)
+
 - 2. User Authentication Completed.
+
+   ![IdP authentication completed](idp-auth-completed.png)
 
 
 - 3. OpenStack command output returned to the user.
@@ -53,6 +57,10 @@
    ```
 
 - 4. IdP Session Toke closed.
+
+   ![IdP session 1](idp-session1.png)
+   ![IdP client session](idp-client-session.png)
+
 
 
 ## OpenStack Client VM Configuration implemented to support the PKCE (S256) integration.
