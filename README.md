@@ -21,7 +21,7 @@
 
 ## Simple integration Test 
 
-- **1.** Command invoked via openstack-client and Use Authentication enforced via URL.
+- **1. Command invoked via openstack-client and Use Authentication enforced via URL.**
    ```bash
    [rbruzzon@rbruzzon-platinum ~]$ openstack --os-project-name admin --os-project-domain-name Default flavor create test-pkce-1 --vcpus 2 --ram 4096 --disk 20
    Open this URL in your browser:
@@ -31,12 +31,12 @@
 
    ![User authentication via URL](idp-login.png)
 
-- 2. User Authentication Completed.
+- **2. User Authentication Completed.**
 
    ![IdP authentication completed](idp-auth-completed.png)
 
 
-- 3. OpenStack command output returned to the user.
+- **3. OpenStack command output returned to the user.**
    ```bash
    +----------------------------+--------------------------------------+
    | Field                      | Value                                |
@@ -56,9 +56,9 @@
    +----------------------------+--------------------------------------+
    ```
 
-- 4. IdP Session Toke closed.
+- **4. IdP Session Toke closed.**
 
-   ![IdP session 1](idp-session1.png)
+   ![IdP session](idp-session.png)
    ![IdP client session](idp-client-session.png)
 
 
