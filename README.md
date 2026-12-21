@@ -15,7 +15,7 @@
 - **Token Termination and Session Lifecycle Management:**
   - **Client-side IdP revocation & logout (`pkce_oidc_token.py`):** When `prompt=login` and `max_age=0` are active with logout enabled, performs best-effort `POST <oidc_base>/revoke` (`refresh_token`) and `GET <oidc_base>/logout` (`client_id`, `id_token_hint`), warning to `stderr` without blocking `stdout` token output; does not clear desktop browser cookies.
   - **Access-token TTL & validation:** Actual token lifetime is governed by Keycloak policies; `--token-ttl` / `PKCE_TOKEN_TTL` (e.g., `60`, `120`, `300`s) and `--strict-ttl` check/enforce returned `expires_in`.
-  - **Keystone & Apache (`mod_auth_openidc`) boundaries:** `oauth20` validates against Keycloak JWKS (`OIDCOAuthVerifyJwksUri`), while browser/federated sessions age via `OIDCSessionInactivityTimeout` (e.g., `300`s) without `OIDCLogoutURL` in `federation.conf`.
+  - **Keystone & Apache (mod_auth_openidc) boundaries**: oauth20 verifies bearer token signatures against Keycloak's JWKS (OIDCOAuthVerifyJwksUri) without checking live revocation unless introspection is enabled, while browser/federated mod_auth_openidc cookies expire after OIDCSessionInactivityTimeout (e.g., 300s) of idle time; OIDCLogoutURL is intentionally omitted from federation.conf because it caused keystone-api startup failures.
 
 - **Summary:** Without RHOSO 18 reverse federation or practical `os_client_secret` rotation on customer VMs, PKCE (`S256`) + `v3oidcaccesstoken` + per-user mapping + best-effort revocation/logout and TTL validation is the only viable approach.
 
@@ -39,16 +39,21 @@
 
 ## OpenStack Client VM Configuration implemented to support the PKCE (S256) integration.
 
+- Notes:
+   - Created ~/.pkce_oidc_token.env with 0400 permissions (read-only for owner).
+   - Created ~/.pkce_oidc_token.py with 0500 permissions (read/execute for owner).
+   - Updated ~/.bashrc.
+
 ### OpenStack Client VM 
 
-- **1. Customization for v3oidcaccesstoken to be added to the .bashrc**
+- **1. Customization for v3oidcaccesstoken to be added to the user's .bashrc**
 
    ```bash
    openstack() {
      local env_file="$HOME/.pkce_oidc_token.env"
      local new_token
    
-     new_token="$(python3 /root/pkce_oidc_token.py --no-browser --insecure)" || return 1
+     new_token="$(python3 $HOME/pkce_oidc_token.py --no-browser --insecure)" || return 1
    
      if [ -f "$env_file" ]; then
        set -a
@@ -61,7 +66,7 @@
    }
    ```
 
-- **2. Example of .pkce_oidc_token.env file**
+- **2. Example of .pkce_oidc_token.env file to be created in the user home directory**
 
    ```bash
    OS_AUTH_TYPE=v3oidcaccesstoken
