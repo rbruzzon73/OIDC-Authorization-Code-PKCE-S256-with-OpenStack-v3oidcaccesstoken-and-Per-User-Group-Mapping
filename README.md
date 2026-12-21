@@ -69,7 +69,7 @@
 - Notes:
    - Created ~/.pkce_oidc_token.env with 0400 permissions (read-only for owner).
    - Created ~/pkce_oidc_token.py with 0500 permissions (read/execute for owner).
-   - Updated ~/.bashrc to invoke "$HOME/.pkce_oidc_token.py".
+   - Updated ~/.bashrc to invoke "$HOME/pkce_oidc_token.py".
 
 ### OpenStack Client VM
 
@@ -133,7 +133,7 @@
      local env_file="$HOME/.pkce_oidc_token.env"
      local new_token
    
-     new_token="$(python3 $HOME/pkce_oidc_token.py)" || return 1
+     new_token="$(python3 "$HOME/pkce_oidc_token.py")" || return 1
    
      if [ -f "$env_file" ]; then
        set -a
